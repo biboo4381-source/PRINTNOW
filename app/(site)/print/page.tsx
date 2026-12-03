@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleCheck, CloudUpload, FolderOpen, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
 import { STEP, Stepper } from "@/components/Stepper";
 import { Alert, Button, Container, PageTitle } from "@/components/ui";
@@ -21,6 +21,16 @@ export default function UploadPage() {
   const busy = file?.status === "uploading" || file?.status === "verifying";
 
   const pickFile = () => inputRef.current?.click();
+
+  // A file chosen before the page finished loading (slow phone) fires its change event before
+  // React is listening. Pick it up once the draft has been restored, so it isn't silently lost.
+  const { hydrated, chooseFromList } = flow;
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!hydrated || !el?.files?.length) return;
+    chooseFromList(el.files);
+    el.value = "";
+  }, [hydrated, chooseFromList]);
 
   return (
     <Container className="max-w-3xl py-6 sm:py-10">
