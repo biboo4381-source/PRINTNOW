@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getI18n } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { Clock, TriangleAlert } from "lucide-react";
@@ -10,11 +11,14 @@ import { loadCustomerOrder } from "@/lib/order-page";
 import { formatRupiah } from "@/lib/pricing";
 import { PayActions } from "./PayActions";
 
-export const metadata: Metadata = { title: "Payment (demo)", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("meta.pay"), robots: { index: false } };
+}
 export const dynamic = "force-dynamic";
 
 export default async function PayPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  const { t, rich } = await getI18n();
   const order = await loadCustomerOrder(orderId);
   if (!order) return <OrderNotFound />;
   if (order.paymentStatus === "PAID") redirect(`/order/${order.id}`);
@@ -25,10 +29,10 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
         <Card className="p-8 text-center">
           <Clock className="mx-auto h-12 w-12 text-warning" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-extrabold">
-            {order.status === "CANCELLED" ? "This order was cancelled" : "This order has expired"}
+            {order.status === "CANCELLED" ? t("pay.cancelled") : t("pay.expired")}
           </h1>
-          <p className="mt-2 text-ink-muted">Unpaid orders are kept for 24 hours. Please start a new order.</p>
-          <ButtonLink href="/print" className="mt-6">Start a new order</ButtonLink>
+          <p className="mt-2 text-ink-muted">{t("pay.unpaidKept")}</p>
+          <ButtonLink href="/print" className="mt-6">{t("orderNotFound.newOrder")}</ButtonLink>
         </Card>
       </Container>
     );
@@ -52,14 +56,14 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
         data-testid="demo-banner"
       >
         <TriangleAlert className="h-6 w-6 shrink-0" aria-hidden="true" />
-        DEMO PAYMENT — NOT A REAL TRANSACTION
+        {t("pay.demoBanner")}
       </div>
 
-      <PageTitle title="Pay with QRIS" subtitle={<>Order <span className="font-mono font-semibold text-navy">{order.orderRef}</span></>} />
+      <PageTitle title={t("pay.title")} subtitle={rich("pay.orderRef", { ref: <span className="font-mono font-semibold text-navy">{order.orderRef}</span> })} />
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_1.1fr]">
         <Card className="flex flex-col items-center p-6 text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">Amount to pay</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">{t("pay.amount")}</p>
           <p className="font-display text-4xl font-extrabold" data-testid="pay-amount">{formatRupiah(order.totalPrice)}</p>
           <div className="relative mt-5 w-full max-w-[260px] rounded-2xl border-2 border-line p-3">
             <div className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-hidden="true" />
@@ -67,13 +71,11 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
               DEMO
             </span>
           </div>
-          <p className="mt-3 text-sm text-ink-muted">
-            Illustrative QR code for the prototype. Scanning it does not make a payment.
-          </p>
+          <p className="mt-3 text-sm text-ink-muted">{t("pay.qrNote")}</p>
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <h2 className="mb-2 text-lg font-bold">Order summary</h2>
+          <h2 className="mb-2 text-lg font-bold">{t("settings.summaryTitle")}</h2>
           <OrderSummary order={order} />
         </Card>
       </div>

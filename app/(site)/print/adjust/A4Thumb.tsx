@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/client";
 import { useEffect, useRef } from "react";
 import { FileText } from "lucide-react";
 import { A4, computePlacement, drawPreview } from "@/lib/image-layout";
@@ -8,6 +9,7 @@ import { useSourceImage } from "./useSourceImage";
 
 /** Small A4 page showing the adjusted image exactly as it will print. */
 export function A4Thumb({ width = 96 }: { width?: number }) {
+  const { t } = useI18n();
   const flow = usePrintFlow();
   const file = flow.file;
   const source = useSourceImage();
@@ -36,7 +38,7 @@ export function A4Thumb({ width = 96 }: { width?: number }) {
       ref={ref}
       data-testid="a4-thumb"
       role="img"
-      aria-label="Your adjusted image on A4"
+      aria-label={t("adjust.thumbLabel")}
       style={{ width, height }}
       className="shrink-0 rounded-sm border border-line bg-white shadow-sm"
     />

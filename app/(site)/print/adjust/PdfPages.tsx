@@ -1,9 +1,11 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/client";
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Check, LoaderCircle, X, ZoomIn } from "lucide-react";
 import { Alert, Button } from "@/components/ui";
+import { pageErrorText } from "@/lib/i18n/helpers";
 import { compressPages, parsePageSelection } from "@/lib/pages";
 import { usePrintFlow } from "../PrintFlowProvider";
 
@@ -13,6 +15,7 @@ const BATCH = 24;
 /** Preview of every page with tap-to-select, plus the text range box. PDF content is never changed. */
 export function PdfPages() {
   const flow = usePrintFlow();
+  const { t, plural } = useI18n();
   const file = flow.file!;
   const pageCount = file.pageCount ?? 1;
   const { settings, updateSettings, getSource } = flow;
@@ -60,12 +63,12 @@ export function PdfPages() {
   return (
     <div>
       <fieldset>
-        <legend className="mb-2 font-semibold">Which pages do you want to print?</legend>
+        <legend className="mb-2 font-semibold">{t("adjust.whichPages")}</legend>
         <div className="grid grid-cols-2 gap-2">
           {(
             [
-              { value: "all", label: `All pages (${pageCount})` },
-              { value: "custom", label: "Choose pages" },
+              { value: "all", label: t("adjust.allPages", { n: pageCount }) },
+              { value: "custom", label: t("adjust.choosePages") },
             ] as const
           ).map((opt) => (
             <label
@@ -98,7 +101,7 @@ export function PdfPages() {
       {custom && (
         <div className="mt-3">
           <label htmlFor="page-range" className="text-sm font-medium text-ink-muted">
-            Tap pages below, or type them, for example <span className="font-mono">1-3, 5</span>
+            {t("adjust.tapOrType")} <span className="font-mono">1-3, 5</span>
           </label>
           <input
             id="page-range"
@@ -116,23 +119,23 @@ export function PdfPages() {
         </div>
       )}
       <p id="page-range-status" className={clsx("mt-2 text-sm font-medium", parsed.ok ? "text-ink-muted" : "text-danger")} role={parsed.ok ? "status" : "alert"}>
-        {parsed.ok ? `${parsed.count} of ${pageCount} page${pageCount === 1 ? "" : "s"} selected` : parsed.error}
+        {parsed.ok ? t("adjust.selectedOf", { count: parsed.count, pages: plural("common.pages", pageCount) }) : pageErrorText(t, plural, parsed)}
       </p>
 
       <div className="mt-4">
         {status === "loading" && (
           <p className="flex items-center gap-2 text-ink-muted">
-            <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> Loading preview…
+            <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> {t("adjust.loadingPreview")}
           </p>
         )}
         {status === "missing" && (
-          <Alert tone="info" title="Page preview not available">
-            We can’t show the pages in this browser, but you can still choose pages by number.
+          <Alert tone="info" title={t("adjust.previewMissingTitle")}>
+            {t("adjust.previewMissingText")}
           </Alert>
         )}
         {doc && (
           <>
-            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5" aria-label="Pages">
+            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5" aria-label={t("adjust.pagesLabel")}>
               {Array.from({ length: shown }, (_, i) => i + 1).map((n) => (
                 <li key={n}>
                   <PageThumb
@@ -148,7 +151,7 @@ export function PdfPages() {
             </ul>
             {shown < pageCount && (
               <Button variant="secondary" className="mt-4 w-full" onClick={() => setShown((s) => Math.min(pageCount, s + BATCH))}>
-                Show more pages ({pageCount - shown} more)
+                {t("adjust.showMore", { n: pageCount - shown })}
               </Button>
             )}
           </>
@@ -218,6 +221,7 @@ function PageThumb({
     return () => io.disconnect();
   }, []);
   const { canvasRef, done } = useRenderPage(doc, page, 160, visible);
+  const { t } = useI18n();
 
   return (
     <div ref={boxRef} className="relative" data-testid="pdf-page" data-page={page} data-selected={selected}>
@@ -225,7 +229,7 @@ function PageThumb({
         type="button"
         onClick={selectable ? onToggle : onZoom}
         aria-pressed={selectable ? selected : undefined}
-        aria-label={selectable ? `Page ${page}${selected ? ", selected" : ""}` : `Preview page ${page}`}
+        aria-label={selectable ? (selected ? t("adjust.pageSelected", { n: page }) : t("adjust.pageN", { n: page })) : t("adjust.previewPage", { n: page })}
         className={clsx(
           "block w-full overflow-hidden rounded-xl border-2 bg-white transition",
           selected ? "border-brand ring-4 ring-brand-100" : "border-line opacity-60",
@@ -239,7 +243,7 @@ function PageThumb({
       </button>
       <div className="mt-1 flex items-center justify-between text-sm">
         <span className="font-semibold">{page}</span>
-        <button type="button" onClick={onZoom} className="flex h-9 w-9 items-center justify-center rounded-lg text-brand hover:bg-brand-50" aria-label={`Show page ${page} larger`}>
+        <button type="button" onClick={onZoom} className="flex h-9 w-9 items-center justify-center rounded-lg text-brand hover:bg-brand-50" aria-label={t("adjust.showLarger", { n: page })}>
           <ZoomIn className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -267,16 +271,17 @@ function PageZoom({
 }) {
   const [width] = useState(() => Math.min(720, window.innerWidth - 32));
   const { canvasRef, done } = useRenderPage(doc, page, width, true);
+  const { t } = useI18n();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Page ${page} preview`} className="fixed inset-0 z-50 flex flex-col bg-navy/90 p-4" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label={t("adjust.pagePreview", { n: page })} className="fixed inset-0 z-50 flex flex-col bg-navy/90 p-4" onClick={onClose}>
       <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 text-white" onClick={(e) => e.stopPropagation()}>
-        <p className="font-semibold">Page {page} of {pageCount}</p>
-        <Button variant="secondary" className="h-11 min-h-11 w-11 shrink-0 px-0" aria-label="Close preview" onClick={onClose}>
+        <p className="font-semibold">{t("adjust.pageOf", { n: page, total: pageCount })}</p>
+        <Button variant="secondary" className="h-11 min-h-11 w-11 shrink-0 px-0" aria-label={t("adjust.closePreview")} onClick={onClose}>
           <X className="h-5 w-5" aria-hidden="true" />
         </Button>
       </div>
@@ -284,8 +289,8 @@ function PageZoom({
         <canvas ref={canvasRef} style={{ width }} className={clsx("h-auto max-w-full rounded bg-white shadow-lg", !done && "opacity-50")} />
       </div>
       <div className="mx-auto mt-3 grid w-full max-w-3xl grid-cols-2 gap-2" onClick={(e) => e.stopPropagation()}>
-        <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>Previous</Button>
-        <Button variant="secondary" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>Next</Button>
+        <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>{t("adjust.previous")}</Button>
+        <Button variant="secondary" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>{t("adjust.next")}</Button>
       </div>
     </div>
   );

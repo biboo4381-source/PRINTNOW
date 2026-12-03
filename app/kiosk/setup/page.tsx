@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { getI18n } from "@/lib/i18n/server";
 import { currentKioskId } from "@/lib/kiosk-session";
 import { SetupForm } from "./SetupForm";
 
-export const metadata: Metadata = { title: "Kiosk setup · PRINTNOW" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: `${t("kiosk.setup.title")} · PRINTNOW` };
+}
 export const dynamic = "force-dynamic";
 
 export default async function KioskSetupPage() {

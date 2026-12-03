@@ -3,17 +3,19 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Check, LoaderCircle, MonitorCog } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/translate";
 import { PrinterError, type PrintProgress, SimulatedPrinter } from "@/lib/kiosk/printer";
 import type { KioskOrder, PrintJob } from "@/lib/kiosk/types";
 import { KioskApiError, kioskApi } from "./api";
 
 type Stage = "claim" | "prepare" | "preview" | "print" | "finish";
-const STAGES: { id: Stage; label: string }[] = [
-  { id: "claim", label: "Order reserved for this kiosk" },
-  { id: "prepare", label: "Document retrieved and checked" },
-  { id: "preview", label: "Print settings applied" },
-  { id: "print", label: "Printing" },
-  { id: "finish", label: "Order completed" },
+const STAGES: { id: Stage; label: MessageKey }[] = [
+  { id: "claim", label: "kiosk.print.stageClaim" },
+  { id: "prepare", label: "kiosk.print.stagePrepare" },
+  { id: "preview", label: "kiosk.print.stagePreview" },
+  { id: "print", label: "kiosk.print.stagePrint" },
+  { id: "finish", label: "kiosk.print.stageFinish" },
 ];
 
 type PdfDoc = import("pdfjs-dist").PDFDocumentProxy;
@@ -39,6 +41,7 @@ export function PrintingScreen({
   simulateJam: boolean;
   onFinished: (o: PrintOutcome) => void;
 }) {
+  const { t, plural } = useI18n();
   const [stage, setStage] = useState<Stage>("claim");
   const [job, setJob] = useState<PrintJob | null>(null);
   const [progress, setProgress] = useState<PrintProgress | null>(null);
@@ -123,7 +126,7 @@ export function PrintingScreen({
   return (
     <div className="flex flex-1 flex-col gap-[var(--k-gap)] p-[var(--k-pad)]" data-testid="kiosk-printing" data-stage={stage}>
       <div className="flex items-center gap-[0.5em] rounded-[var(--k-radius)] border-2 border-warning/40 bg-warning-50 px-[1em] py-[0.6em] text-[length:var(--k-body)] font-bold text-warning" role="note">
-        <MonitorCog className="size-[1.3em] shrink-0" aria-hidden="true" /> SIMULATED PRINTING · prototype without a printer, no paper is printed
+        <MonitorCog className="size-[1.3em] shrink-0" aria-hidden="true" /> {t("kiosk.print.banner")}
       </div>
       <div className="grid flex-1 grid-cols-1 gap-[var(--k-gap)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="flex items-center justify-center rounded-[var(--k-radius)] bg-[#dfe7f1] p-[calc(var(--k-pad)*0.6)]">
@@ -131,7 +134,7 @@ export function PrintingScreen({
         </div>
         <div className="flex flex-col gap-[var(--k-gap)]">
           <div>
-            <h1 className="text-[length:var(--k-h1)] font-extrabold">{stage === "finish" ? "Finishing…" : "Printing your document"}</h1>
+            <h1 className="text-[length:var(--k-h1)] font-extrabold">{stage === "finish" ? t("kiosk.print.finishing") : t("kiosk.print.title")}</h1>
             <p className="mt-[0.3em] text-[length:var(--k-body)] text-ink-muted [overflow-wrap:anywhere]">{order.files[0]?.name}</p>
           </div>
           <div>
@@ -140,14 +143,20 @@ export function PrintingScreen({
             </div>
             <p className="mt-[0.5em] text-[length:calc(var(--k-body)*1.15)] font-bold tabular-nums" data-testid="print-progress">
               {progress
-                ? `Sheet ${progress.sheet} of ${progress.totalSheets} · page ${job?.originalPages[job.pages.indexOf(progress.page)] ?? progress.page} · copy ${progress.copy} of ${progress.copies}`
+                ? t("kiosk.print.progress", {
+                    sheet: progress.sheet,
+                    sheets: progress.totalSheets,
+                    page: job?.originalPages[job.pages.indexOf(progress.page)] ?? progress.page,
+                    copy: progress.copy,
+                    copies: progress.copies,
+                  })
                 : job
-                  ? `${job.totalSheets} sheet${job.totalSheets === 1 ? "" : "s"} to print`
-                  : "Preparing…"}
+                  ? t("kiosk.print.toPrint", { sheets: plural("common.sheets", job.totalSheets) })
+                  : t("kiosk.print.preparing")}
             </p>
             {job && (
               <p className="mt-[0.2em] text-[length:var(--k-small)] text-ink-muted">
-                A4 · {job.colorMode === "COLOR" ? "Color" : "Black & White"} · {job.copies} cop{job.copies === 1 ? "y" : "ies"}
+                A4 · {job.colorMode === "COLOR" ? t("common.color") : t("common.blackWhite")} · {plural("common.copies", job.copies)}
               </p>
             )}
           </div>
@@ -167,12 +176,12 @@ export function PrintingScreen({
                   >
                     {done ? <Check aria-hidden="true" /> : active ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
                   </span>
-                  <span className={clsx(active && "font-bold")}>{s.label}</span>
+                  <span className={clsx(active && "font-bold")}>{t(s.label)}</span>
                 </li>
               );
             })}
           </ol>
-          <p className="mt-auto text-[length:var(--k-small)] text-ink-muted">Please wait. Don’t leave the kiosk until printing is complete.</p>
+          <p className="mt-auto text-[length:var(--k-small)] text-ink-muted">{t("kiosk.print.wait")}</p>
         </div>
       </div>
     </div>

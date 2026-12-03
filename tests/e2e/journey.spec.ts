@@ -359,3 +359,46 @@ test("help page answers the key questions", async ({ page }) => {
   await expect(page.getByText("No real money is taken")).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
+
+test("Bahasa Indonesia: switch, remembered on reload, server messages follow, switch back", async ({ page, request }) => {
+  await page.goto("/");
+  const sw = page.getByTestId("language-switch").first();
+  await expect(sw.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
+  await sw.getByRole("button", { name: "ID" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Cetak di mana saja");
+  await expect(page.locator("html")).toHaveAttribute("lang", "id");
+  await expect(page.getByRole("link", { name: "MULAI CETAK", exact: true }).first()).toBeVisible();
+  await expectNoHorizontalScroll(page);
+
+  // Remembered across pages and reloads (cookie), without changing the URL.
+  await page.goto("/print");
+  await expect(page).toHaveURL(/\/print$/);
+  await expect(page.getByRole("heading", { name: "Unggah dokumen Anda" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lanjut", exact: true })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Unggah dokumen Anda" })).toBeVisible();
+
+  // Client-side checks are translated…
+  await page.getByTestId("file-input").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  await expect(page.getByText("Jenis file ini tidak didukung. Silakan unggah PDF, JPG, atau PNG.")).toBeVisible();
+
+  // …and so are the server's error messages (codes stay the same).
+  const res = await request.get("/api/orders/does-not-exist", { headers: { cookie: "pn_lang=id" } });
+  const body = await res.json();
+  expect(body.error.message).toBe("Pesanan tidak ditemukan.");
+  const enBody = await (await request.get("/api/orders/does-not-exist")).json();
+  expect(enBody.error).toMatchObject({ code: body.error.code, message: "Order not found." });
+
+  await page.getByTestId("language-switch").first().getByRole("button", { name: "EN" }).click();
+  await expect(page.getByRole("heading", { name: "Upload your document" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("an Indonesian phone opens the site in Indonesian", async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: "id-ID" });
+  const page = await ctx.newPage();
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cara kerja PRINTNOW");
+  await expect(page.getByText("Jenis file apa saja yang bisa dicetak?")).toBeVisible();
+  await ctx.close();
+});

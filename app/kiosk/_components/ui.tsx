@@ -5,6 +5,7 @@ import { twMerge } from "tailwind-merge";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MonitorCog } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { LanguageSwitch, useI18n } from "@/lib/i18n/client";
 
 /** Big kiosk button. Size follows the screen (see .kiosk tokens in globals.css). */
 export function KButton({
@@ -46,6 +47,7 @@ function Clock() {
 
 /** Kiosk top bar. Holding the logo for 2 seconds opens the staff menu. */
 export function KioskHeader({ onStaff, offline }: { onStaff: () => void; offline: boolean }) {
+  const { t } = useI18n();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const start = () => {
     timer.current = setTimeout(onStaff, 2000);
@@ -74,12 +76,13 @@ export function KioskHeader({ onStaff, offline }: { onStaff: () => void; offline
       <div className="flex items-center gap-[var(--k-gap)] text-[length:var(--k-small)]">
         {offline && (
           <span className="rounded-full bg-danger-50 px-[1em] py-[0.4em] font-bold text-danger" role="status">
-            Offline · reconnecting…
+            {t("kiosk.offlineBadge")}
           </span>
         )}
         <span className="flex items-center gap-[0.4em] rounded-full bg-warning-50 px-[1em] py-[0.4em] font-bold text-warning" data-testid="simulation-badge">
-          <MonitorCog className="size-[1.2em]" aria-hidden="true" /> Simulation<span className="hidden md:inline"> mode · no printer</span>
+          <MonitorCog className="size-[1.2em]" aria-hidden="true" /> {t("kiosk.simulation")}<span className="hidden md:inline"> {t("kiosk.simulationMore")}</span>
         </span>
+        <LanguageSwitch size="lg" />
         <Clock />
       </div>
     </header>

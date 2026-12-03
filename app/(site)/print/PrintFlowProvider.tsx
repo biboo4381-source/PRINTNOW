@@ -2,8 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS } from "@/lib/config";
+import { useI18n } from "@/lib/i18n/client";
+import { pageErrorText } from "@/lib/i18n/helpers";
 import { clearDraftFile, loadDraftFile, saveDraftFile } from "@/lib/client/file-store";
-import { type UploadMode, makeThumbnail, precheckFile, uploadAndVerify } from "@/lib/client/upload";
+import { UploadError, type UploadMode, makeThumbnail, precheckFile, uploadAndVerify } from "@/lib/client/upload";
 import { DEFAULT_ADJUSTMENT, type ImageAdjustment } from "@/lib/image-layout";
 import { parsePageSelection } from "@/lib/pages";
 import { type ColorMode, type PriceTable, priceLine } from "@/lib/pricing";
@@ -97,7 +99,9 @@ export function PrintFlowProvider({
   const [file, setFile] = useState<DraftFile | null>(null);
   const [settings, setSettings] = useState<PrintSettings>(DEFAULT_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { t, plural } = useI18n();
+  const [noticeName, setNoticeName] = useState<string | null>(null);
+  const notice = noticeName ? t("upload.oneDocNotice", { name: noticeName }) : null;
   const sourceRef = useRef<Blob | null>(null);
 
   // Restore after reload / back navigation. sessionStorage only exists in the browser, so this
@@ -136,8 +140,9 @@ export function PrintFlowProvider({
 
   const chooseFile = useCallback(
     (chosen: File) => {
-      setNotice(null);
-      const problem = precheckFile(chosen);
+      setNoticeName(null);
+      const check = precheckFile(chosen);
+      const problem = check ? t(check.key, check.vars) : null;
       const localId = crypto.randomUUID();
       sourceRef.current = problem ? null : chosen;
       void clearDraftFile();
@@ -173,10 +178,13 @@ export function PrintFlowProvider({
           }),
         )
         .catch((err: unknown) =>
-          patchFile(localId, { status: "error", error: err instanceof Error ? err.message : "Upload failed. Please try again." }),
+          patchFile(localId, {
+            status: "error",
+            error: err instanceof UploadError && err.key ? t(err.key, err.vars) : err instanceof Error ? err.message : t("upload.failed"),
+          }),
         );
     },
-    [patchFile, uploadMode],
+    [patchFile, uploadMode, t],
   );
 
   const chooseFromList = useCallback(
@@ -185,7 +193,7 @@ export function PrintFlowProvider({
       if (files.length === 0) return;
       chooseFile(files[0]);
       if (files.length > 1) {
-        setNotice(`One document per order: we used “${files[0].name}”. Place another order for your other files.`);
+        setNoticeName(files[0].name);
       }
     },
     [chooseFile],
@@ -194,7 +202,7 @@ export function PrintFlowProvider({
   const removeFile = useCallback(() => {
     sourceRef.current = null;
     void clearDraftFile();
-    setNotice(null);
+    setNoticeName(null);
     setFile(null);
     setSettings(DEFAULT_SETTINGS);
   }, []);
@@ -221,9 +229,9 @@ export function PrintFlowProvider({
     const copiesValid = Number.isInteger(settings.copies);
     const copies = copiesValid ? settings.copies : 0;
     const copiesError = !copiesValid
-      ? "Enter the number of copies."
+      ? t("settings.copiesEnter")
       : copies < LIMITS.minCopies || copies > LIMITS.maxCopies
-        ? `Copies must be between ${LIMITS.minCopies} and ${LIMITS.maxCopies}.`
+        ? t("settings.copiesRange", { min: LIMITS.minCopies, max: LIMITS.maxCopies })
         : null;
     const count = selection.ok ? selection.count : 0;
     const price = priceLine(prices, { selectedPageCount: count, copies: Math.max(0, copies), colorMode: settings.colorMode });
@@ -233,11 +241,11 @@ export function PrintFlowProvider({
       isImage,
       pageSelection: selection.ok ? selection.normalized : "",
       selectedPageCount: count,
-      pageError: selection.ok ? null : selection.error,
+      pageError: selection.ok ? null : pageErrorText(t, plural, selection),
       copiesError,
       ...price,
     };
-  }, [file, ready, settings, prices]);
+  }, [file, ready, settings, prices, t, plural]);
 
   const value: PrintFlow = {
     prices,
@@ -264,7 +272,7 @@ export function PrintFlowProvider({
         /* ignore */
       }
     },
-    dismissNotice: () => setNotice(null),
+    dismissNotice: () => setNoticeName(null),
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

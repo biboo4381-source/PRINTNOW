@@ -7,11 +7,13 @@ import { ArrowRight, CircleCheck, CloudUpload, FolderOpen, LoaderCircle, Refresh
 import { STEP, Stepper } from "@/components/Stepper";
 import { Alert, Button, Container, PageTitle } from "@/components/ui";
 import { ACCEPT_ATTRIBUTE, LIMITS, formatBytes } from "@/lib/config";
+import { useI18n } from "@/lib/i18n/client";
 import { usePrintFlow } from "./PrintFlowProvider";
 import { ActionBar, FileThumb } from "./parts";
 
 export default function UploadPage() {
   const flow = usePrintFlow();
+  const { t } = useI18n();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -23,14 +25,14 @@ export default function UploadPage() {
   return (
     <Container className="max-w-3xl py-6 sm:py-10">
       <Stepper current={STEP.upload} />
-      <PageTitle title="Upload your document" subtitle="Choose one file to print. We’ll check it before you continue." />
+      <PageTitle title={t("upload.title")} subtitle={t("upload.subtitle")} />
 
       <input
         ref={inputRef}
         type="file"
         accept={ACCEPT_ATTRIBUTE}
         className="sr-only"
-        aria-label="Choose a file to print"
+        aria-label={t("upload.inputLabel")}
         data-testid="file-input"
         onChange={(e) => {
           if (e.target.files?.length) flow.chooseFromList(e.target.files);
@@ -60,17 +62,17 @@ export default function UploadPage() {
             <CloudUpload className="h-8 w-8" aria-hidden="true" />
           </span>
           <p className="mt-4 text-xl font-bold">
-            <span className="hidden sm:inline">Drag &amp; drop your file here</span>
-            <span className="sm:hidden">Choose a file from your phone</span>
+            <span className="hidden sm:inline">{t("upload.drag")}</span>
+            <span className="sm:hidden">{t("upload.choosePhone")}</span>
           </p>
-          <p className="mt-1 text-ink-muted">PDF, JPG or PNG · up to {formatBytes(LIMITS.maxFileBytes)}</p>
-          <p className="mt-1 text-sm text-ink-muted">A PDF can have as many pages as you need.</p>
+          <p className="mt-1 text-ink-muted">{t("upload.formats", { max: formatBytes(LIMITS.maxFileBytes) })}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t("upload.manyPages")}</p>
           <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={pickFile}>
-            <FolderOpen className="h-6 w-6" aria-hidden="true" /> Browse files
+            <FolderOpen className="h-6 w-6" aria-hidden="true" /> {t("upload.browse")}
           </Button>
         </div>
       ) : (
-        <section aria-label="Your document">
+        <section aria-label={t("upload.yourDocument")}>
           <div
             className={clsx(
               "rounded-[var(--radius-card)] border-2 bg-white p-4 sm:p-5",
@@ -86,23 +88,23 @@ export default function UploadPage() {
                 <dl className="mt-1 space-y-0.5 text-sm text-ink-muted">
                   {file.format && (
                     <div>
-                      <dt className="inline">Format: </dt>
+                      <dt className="inline">{t("upload.format")}: </dt>
                       <dd className="inline font-semibold text-navy">{file.format}</dd>
                     </div>
                   )}
                   <div>
-                    <dt className="inline">Size: </dt>
+                    <dt className="inline">{t("upload.size")}: </dt>
                     <dd className="inline font-semibold text-navy">{formatBytes(file.sizeBytes)}</dd>
                   </div>
                   {file.format === "PDF" && file.pageCount && (
                     <div>
-                      <dt className="inline">Pages: </dt>
+                      <dt className="inline">{t("upload.pages")}: </dt>
                       <dd className="inline font-semibold text-navy">{file.pageCount}</dd>
                     </div>
                   )}
                   {file.imageWidth && file.imageHeight && (
                     <div>
-                      <dt className="inline">Image: </dt>
+                      <dt className="inline">{t("upload.image")}: </dt>
                       <dd className="inline font-semibold text-navy">
                         {file.imageWidth} × {file.imageHeight} px
                       </dd>
@@ -118,19 +120,19 @@ export default function UploadPage() {
                       aria-valuenow={file.progress}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-label={`Uploading ${file.name}`}
+                      aria-label={t("upload.uploadingName", { name: file.name })}
                     >
                       <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${file.progress}%` }} />
                     </div>
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
                       <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      {file.status === "uploading" ? `Uploading… ${file.progress}%` : "Checking file…"}
+                      {file.status === "uploading" ? t("upload.uploading", { pct: file.progress }) : t("upload.checking")}
                     </p>
                   </div>
                 )}
                 {file.status === "ready" && (
                   <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-green">
-                    <CircleCheck className="h-4 w-4" aria-hidden="true" /> Ready to print
+                    <CircleCheck className="h-4 w-4" aria-hidden="true" /> {t("upload.ready")}
                   </p>
                 )}
                 {file.status === "error" && (
@@ -141,10 +143,10 @@ export default function UploadPage() {
             {!busy && (
               <div className="mt-4 flex gap-2 border-t border-line pt-3">
                 <Button variant="ghost" className="min-h-11 flex-1 px-3 sm:flex-none" onClick={pickFile}>
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" /> Replace
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t("upload.replace")}
                 </Button>
                 <Button variant="ghost" className="min-h-11 flex-1 px-3 text-danger hover:bg-danger-50 sm:flex-none" onClick={flow.removeFile}>
-                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> {t("upload.remove")}
                 </Button>
               </div>
             )}
@@ -157,11 +159,11 @@ export default function UploadPage() {
       <ActionBar>
         <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
           <Button size="lg" disabled={!flow.ready} onClick={() => router.push("/print/adjust")} className="w-full sm:w-auto">
-            Continue <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            {t("common.continue")} <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Button>
           {!flow.ready && (
             <p className="text-center text-sm text-ink-muted sm:text-right">
-              {busy ? "Waiting for the upload to finish…" : file?.status === "error" ? "Replace or remove the file to continue." : "Upload a file to continue."}
+              {busy ? t("upload.waiting") : file?.status === "error" ? t("upload.fixToContinue") : t("upload.toContinue")}
             </p>
           )}
         </div>

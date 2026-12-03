@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CircleCheck, LoaderCircle } from "lucide-react";
@@ -7,13 +8,14 @@ import { Alert, Button } from "@/components/ui";
 
 export function PayActions({ orderId }: { orderId: string }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [state, setState] = useState<"idle" | "paying" | "cancelling">("idle");
   const [error, setError] = useState<string | null>(null);
 
   async function post(path: string) {
     const res = await fetch(`/api/orders/${orderId}/${path}`, { method: "POST" });
     const body = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(body?.error?.message ?? "Something went wrong. Please try again.");
+    if (!res.ok) throw new Error(body?.error?.message ?? t("pay.genericError"));
     return body;
   }
 
@@ -25,19 +27,19 @@ export function PayActions({ orderId }: { orderId: string }) {
       router.replace(`/order/${orderId}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Payment failed. Please try again.");
+      setError(err instanceof Error ? err.message : t("pay.failed"));
       setState("idle");
     }
   }
 
   async function cancel() {
-    if (!window.confirm("Cancel this order? Your files will be deleted.")) return;
+    if (!window.confirm(t("pay.confirmCancel"))) return;
     setState("cancelling");
     try {
       await post("cancel");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not cancel the order.");
+      setError(err instanceof Error ? err.message : t("pay.cancelFailed"));
       setState("idle");
     }
   }
@@ -52,7 +54,7 @@ export function PayActions({ orderId }: { orderId: string }) {
           ) : (
             <CircleCheck className="h-6 w-6" aria-hidden="true" />
           )}
-          SIMULATE SUCCESSFUL PAYMENT
+          {t("pay.simulate")}
         </Button>
       </div>
       <div className="mt-3 text-center">
@@ -62,7 +64,7 @@ export function PayActions({ orderId }: { orderId: string }) {
           disabled={state !== "idle"}
           className="min-h-11 rounded-xl px-4 font-semibold text-ink-muted underline-offset-4 hover:text-danger hover:underline"
         >
-          Cancel order
+          {t("pay.cancelOrder")}
         </button>
       </div>
     </div>

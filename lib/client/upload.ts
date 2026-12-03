@@ -12,7 +12,18 @@ export interface VerifiedFileDto {
   imageHeight: number | null;
 }
 
-export class UploadError extends Error {}
+/** `key` is a translation key (lib/i18n); `message` is a ready-made (already localized) server message. */
+export class UploadError extends Error {
+  constructor(
+    message: string,
+    readonly key?: "upload.errType" | "upload.errLarger" | "upload.failed" | "upload.failedConnection" | "upload.verifyFailed",
+    readonly vars?: Record<string, string | number>,
+  ) {
+    super(message);
+  }
+}
+
+export type PrecheckProblem = { key: "upload.errType" | "upload.errEmpty" | "upload.errSize"; vars?: Record<string, string | number> };
 
 const EXT_TO_MIME: Record<string, string> = {
   pdf: "application/pdf",
@@ -22,15 +33,15 @@ const EXT_TO_MIME: Record<string, string> = {
 };
 
 /** Quick checks in the browser for instant feedback. The server re-checks everything. */
-export function precheckFile(file: File): string | null {
+export function precheckFile(file: File): PrecheckProblem | null {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const mime = file.type || EXT_TO_MIME[ext] || "";
   if (!EXT_TO_MIME[ext] && !(ALLOWED_MIME_TYPES as readonly string[]).includes(mime)) {
-    return "This file type isn't supported. Please upload a PDF, JPG or PNG.";
+    return { key: "upload.errType" };
   }
-  if (file.size === 0) return "This file is empty.";
+  if (file.size === 0) return { key: "upload.errEmpty" };
   if (file.size > LIMITS.maxFileBytes) {
-    return `This file is ${formatBytes(file.size)}. The maximum is ${formatBytes(LIMITS.maxFileBytes)}.`;
+    return { key: "upload.errSize", vars: { size: formatBytes(file.size), max: formatBytes(LIMITS.maxFileBytes) } };
   }
   return null;
 }
@@ -59,9 +70,9 @@ async function uploadToBlob(file: File, onProgress: (pct: number) => void): Prom
     return result.pathname;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
-    if (/content type/i.test(msg)) throw new UploadError("This file type isn't supported. Please upload a PDF, JPG or PNG.");
-    if (/too large|size/i.test(msg)) throw new UploadError(`This file is larger than ${formatBytes(LIMITS.maxFileBytes)}.`);
-    throw new UploadError("Upload failed. Please check your connection and try again.");
+    if (/content type/i.test(msg)) throw new UploadError("unsupported type", "upload.errType");
+    if (/too large|size/i.test(msg)) throw new UploadError("too large", "upload.errLarger", { max: formatBytes(LIMITS.maxFileBytes) });
+    throw new UploadError("upload failed", "upload.failedConnection");
   }
 }
 
@@ -76,12 +87,12 @@ function uploadToLocal(file: File, onProgress: (pct: number) => void): Promise<s
       try {
         const body = JSON.parse(xhr.responseText);
         if (xhr.status >= 200 && xhr.status < 300) resolve(body.pathname);
-        else reject(new UploadError(body?.error?.message ?? "Upload failed. Please try again."));
+        else reject(body?.error?.message ? new UploadError(body.error.message) : new UploadError("upload failed", "upload.failed"));
       } catch {
-        reject(new UploadError("Upload failed. Please try again."));
+        reject(new UploadError("upload failed", "upload.failed"));
       }
     };
-    xhr.onerror = () => reject(new UploadError("Upload failed. Please check your connection and try again."));
+    xhr.onerror = () => reject(new UploadError("upload failed", "upload.failedConnection"));
     xhr.send(form);
   });
 }
@@ -100,7 +111,7 @@ export async function uploadAndVerify(
     body: JSON.stringify({ pathname, name: file.name }),
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new UploadError(body?.error?.message ?? "We couldn't check this file. Please try again.");
+  if (!res.ok) throw body?.error?.message ? new UploadError(body.error.message) : new UploadError("verify failed", "upload.verifyFailed");
   return body.file as VerifiedFileDto;
 }
 

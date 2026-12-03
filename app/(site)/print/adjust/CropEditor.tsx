@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n/client";
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Undo2, X } from "lucide-react";
@@ -30,6 +31,7 @@ export function CropEditor({
   onApply: (crop: CropRect) => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
   const sideways = rotation === 90 || rotation === 270;
   const viewW = sideways ? height : width;
   const viewH = sideways ? width : height;
@@ -101,7 +103,7 @@ export function CropEditor({
   const corner = (h: Exclude<Handle, "move">, pos: string) => (
     <button
       type="button"
-      aria-label={`Resize crop from ${h.replace("n", "top ").replace("s", "bottom ").replace("w", "left").replace("e", "right")}`}
+      aria-label={t(`adjust.corner.${h}`)}
       data-handle={h}
       onPointerDown={onDown}
       className={`absolute flex h-11 w-11 ${pos}`}
@@ -114,8 +116,8 @@ export function CropEditor({
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="crop-title" className="fixed inset-0 z-50 overflow-y-auto bg-surface">
      <div className="mx-auto w-full max-w-3xl px-4 py-4 sm:py-8">
-      <h2 id="crop-title" className="text-2xl font-extrabold">Crop image</h2>
-      <p className="mb-3 mt-1 text-ink-muted">Drag the box or its corners to choose the part of the picture to keep.</p>
+      <h2 id="crop-title" className="text-2xl font-extrabold">{t("adjust.cropTitle")}</h2>
+      <p className="mb-3 mt-1 text-ink-muted">{t("adjust.cropHelp")}</p>
       <div ref={wrapRef} className="flex w-full justify-center rounded-[var(--radius-card)] bg-[#dfe7f1] p-3 sm:p-5">
         <div className="relative select-none overflow-hidden" style={{ width: cssW, height: cssH }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
           <canvas ref={canvasRef} style={{ width: cssW, height: cssH }} className="block" />
@@ -146,13 +148,13 @@ export function CropEditor({
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Button variant="ghost" className="px-2" onClick={onCancel}>
-          <X className="h-5 w-5" aria-hidden="true" /> Cancel
+          <X className="h-5 w-5" aria-hidden="true" /> {t("common.cancel")}
         </Button>
         <Button variant="secondary" className="px-2" onClick={() => setRect(cropToView(FULL_CROP, rotation))}>
-          <Undo2 className="h-5 w-5" aria-hidden="true" /> Reset
+          <Undo2 className="h-5 w-5" aria-hidden="true" /> {t("adjust.reset")}
         </Button>
         <Button className="px-2" onClick={() => onApply(cropFromView(rect, rotation))}>
-          <Check className="h-5 w-5" aria-hidden="true" /> Apply
+          <Check className="h-5 w-5" aria-hidden="true" /> {t("adjust.apply")}
         </Button>
       </div>
      </div>

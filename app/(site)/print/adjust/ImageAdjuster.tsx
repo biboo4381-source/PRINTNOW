@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/client";
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Crop, Maximize, Minimize, Minus, Plus, RotateCcw, RotateCw, Undo2 } from "lucide-react";
@@ -23,6 +24,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const ZOOM_UI_MAX = 3;
 
 export function ImageAdjuster({ onAdjustmentChange }: { onAdjustmentChange: (a: ImageAdjustment) => void }) {
+  const { t, rich } = useI18n();
   const flow = usePrintFlow();
   const file = flow.file!;
   const W = file.imageWidth ?? 1;
@@ -67,39 +69,39 @@ export function ImageAdjuster({ onAdjustmentChange }: { onAdjustmentChange: (a: 
     <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-start">
       <div>
         {source.status === "missing" && (
-          <Alert tone="warning" className="mb-3" title="Preview not available">
-            We couldn’t load your image in this browser. Your settings still apply. To see the preview again, go back and replace the file.
+          <Alert tone="warning" className="mb-3" title={t("adjust.imgMissingTitle")}>
+            {t("adjust.imgMissingText")}
           </Alert>
         )}
         <PagePreview image={source.img} adj={adj} width={W} height={H} onChange={setAdj} />
         <p className="mt-2 text-center text-sm text-ink-muted">
           <span className="mr-1 inline-block h-0 w-5 border-t-2 border-dashed border-brand align-middle" aria-hidden="true" />
-          Printable area of the A4 page. Anything outside the dashed line won’t print.
+          {t("adjust.printableArea")}
         </p>
       </div>
 
       <div className="space-y-4">
         <div>
-          <p className="mb-2 font-semibold">Rotate &amp; crop</p>
+          <p className="mb-2 font-semibold">{t("adjust.rotateCrop")}</p>
           <div className="grid grid-cols-3 gap-2">
-            <Button variant="secondary" className="px-2" onClick={() => rotate(-1)} aria-label="Rotate left 90 degrees">
-              <RotateCcw className="h-5 w-5" aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Left</span>
+            <Button variant="secondary" className="px-2" onClick={() => rotate(-1)} aria-label={t("adjust.rotateLeftLabel")}>
+              <RotateCcw className="h-5 w-5" aria-hidden="true" /> <span className="sr-only sm:not-sr-only">{t("adjust.left")}</span>
             </Button>
-            <Button variant="secondary" className="px-2" onClick={() => rotate(1)} aria-label="Rotate right 90 degrees">
-              <RotateCw className="h-5 w-5" aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Right</span>
+            <Button variant="secondary" className="px-2" onClick={() => rotate(1)} aria-label={t("adjust.rotateRightLabel")}>
+              <RotateCw className="h-5 w-5" aria-hidden="true" /> <span className="sr-only sm:not-sr-only">{t("adjust.right")}</span>
             </Button>
             <Button variant="secondary" className="px-2" onClick={() => setCropping(true)} disabled={!source.img}>
-              <Crop className="h-5 w-5" aria-hidden="true" /> Crop
+              <Crop className="h-5 w-5" aria-hidden="true" /> {t("adjust.crop")}
             </Button>
           </div>
         </div>
 
         <div>
           <label htmlFor="zoom" className="mb-2 flex items-center justify-between font-semibold">
-            Size <span className="text-sm font-medium text-ink-muted" data-testid="zoom-value">{Math.round(adj.zoom * 100)}%</span>
+            {t("adjust.size")} <span className="text-sm font-medium text-ink-muted" data-testid="zoom-value">{Math.round(adj.zoom * 100)}%</span>
           </label>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" className="h-12 w-12 shrink-0 px-0" aria-label="Smaller" onClick={() => setZoom(adj.zoom - 0.1)} disabled={adj.zoom <= ZOOM_MIN}>
+            <Button variant="secondary" className="h-12 w-12 shrink-0 px-0" aria-label={t("adjust.smaller")} onClick={() => setZoom(adj.zoom - 0.1)} disabled={adj.zoom <= ZOOM_MIN}>
               <Minus className="h-5 w-5" aria-hidden="true" />
             </Button>
             <input
@@ -112,43 +114,40 @@ export function ImageAdjuster({ onAdjustmentChange }: { onAdjustmentChange: (a: 
               onChange={(e) => setZoom(Number(e.target.value))}
               className="h-12 w-full min-w-0 accent-[var(--color-brand)]"
             />
-            <Button variant="secondary" className="h-12 w-12 shrink-0 px-0" aria-label="Larger" onClick={() => setZoom(adj.zoom + 0.1)} disabled={adj.zoom >= ZOOM_UI_MAX}>
+            <Button variant="secondary" className="h-12 w-12 shrink-0 px-0" aria-label={t("adjust.larger")} onClick={() => setZoom(adj.zoom + 0.1)} disabled={adj.zoom >= ZOOM_UI_MAX}>
               <Plus className="h-5 w-5" aria-hidden="true" />
             </Button>
           </div>
         </div>
 
         <div>
-          <p className="mb-2 font-semibold">Fit on A4</p>
+          <p className="mb-2 font-semibold">{t("adjust.fitOnA4")}</p>
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="secondary"
               className={clsx("px-2", adj.zoom === 1 && adj.offsetX === 0 && adj.offsetY === 0 && "border-brand text-brand")}
               onClick={() => setAdj((a) => ({ ...a, zoom: 1, offsetX: 0, offsetY: 0 }))}
             >
-              <Minimize className="h-5 w-5" aria-hidden="true" /> Fit to A4
+              <Minimize className="h-5 w-5" aria-hidden="true" /> {t("adjust.fitToA4")}
             </Button>
             <Button
               variant="secondary"
               className="px-2"
               onClick={() => setAdj((a) => ({ ...a, zoom: Math.round(placement.fillZoom * 100) / 100, offsetX: 0, offsetY: 0 }))}
             >
-              <Maximize className="h-5 w-5" aria-hidden="true" /> Fill page
+              <Maximize className="h-5 w-5" aria-hidden="true" /> {t("adjust.fillPage")}
             </Button>
           </div>
-          <p className="mt-2 text-sm text-ink-muted">
-            <strong className="text-navy">Fit</strong> shows the whole picture. <strong className="text-navy">Fill</strong> covers the page and may cut off edges.
-            Proportions are always kept.
-          </p>
+          <p className="mt-2 text-sm text-ink-muted [&_strong]:text-navy">{rich("adjust.fitFillHelp")}</p>
         </div>
 
         <Button variant="ghost" className="w-full" onClick={() => setAdj(DEFAULT_ADJUSTMENT)}>
-          <Undo2 className="h-5 w-5" aria-hidden="true" /> Reset all changes
+          <Undo2 className="h-5 w-5" aria-hidden="true" /> {t("adjust.resetAll")}
         </Button>
 
         {dpi < 150 && (
-          <Alert tone="warning" title="May print blurry">
-            At this size the image is about {Math.round(dpi)} dpi. Make it smaller or use a higher-resolution image for a sharper print.
+          <Alert tone="warning" title={t("adjust.blurryTitle")}>
+            {t("adjust.blurryText", { dpi: Math.round(dpi) })}
           </Alert>
         )}
       </div>
@@ -170,6 +169,7 @@ function PagePreview({
   height: number;
   onChange: (fn: (a: ImageAdjustment) => ImageAdjustment) => void;
 }) {
+  const { t } = useI18n();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const available = useElementWidth(wrapRef);
@@ -242,7 +242,7 @@ function PagePreview({
         ref={canvasRef}
         data-testid="a4-preview"
         role="img"
-        aria-label="Preview of your image on an A4 page. Drag to move it."
+        aria-label={t("adjust.previewLabel")}
         style={{ width: cssW, height: cssH, touchAction: "none" }}
         className="cursor-grab rounded-sm bg-white shadow-[0_4px_18px_rgb(12_44_85/0.18)] active:cursor-grabbing"
         onPointerDown={onPointerDown}

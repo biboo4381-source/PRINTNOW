@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect } from "react";
@@ -16,6 +17,7 @@ export default function AdjustPage() {
   const flow = usePrintFlow();
   const router = useRouter();
   const file = flow.file;
+  const { t, plural } = useI18n();
 
   useEffect(() => {
     if (flow.hydrated && !flow.ready) router.replace("/print");
@@ -28,11 +30,9 @@ export default function AdjustPage() {
     <Container className="max-w-4xl py-6 sm:py-10">
       <Stepper current={STEP.adjust} />
       <PageTitle
-        title={isImage ? "Adjust & preview" : "Preview & choose pages"}
+        title={isImage ? t("adjust.titleImage") : t("adjust.titlePdf")}
         subtitle={
-          isImage
-            ? "Position your picture on the A4 page. What you see here is what will be printed."
-            : `${file.name} · ${file.pageCount} page${file.pageCount === 1 ? "" : "s"}. The PDF is printed exactly as it is.`
+          isImage ? t("adjust.subtitleImage") : t("adjust.subtitlePdf", { name: file.name, pages: plural("common.pages", file.pageCount ?? 1) })
         }
       />
       {isImage ? <ImageStep /> : <PdfPages />}
@@ -50,13 +50,14 @@ function ImageStep() {
 
 function ContinueBar({ disabled }: { disabled: boolean }) {
   const router = useRouter();
+  const { t } = useI18n();
   return (
     <ActionBar>
       <Link href="/print" className="hidden items-center gap-1 rounded-xl px-3 font-semibold text-brand sm:flex">
-        <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Back
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" /> {t("common.back")}
       </Link>
       <Button size="lg" disabled={disabled} onClick={() => router.push("/print/settings")} className="w-full sm:w-auto">
-        Continue to settings <ArrowRight className="h-5 w-5" aria-hidden="true" />
+        {t("adjust.continueSettings")} <ArrowRight className="h-5 w-5" aria-hidden="true" />
       </Button>
     </ActionBar>
   );

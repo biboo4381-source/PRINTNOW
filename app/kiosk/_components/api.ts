@@ -1,6 +1,13 @@
 "use client";
 
+import { DEFAULT_LOCALE, LOCALE_HEADER, type Locale } from "@/lib/i18n/config";
 import type { KioskOrder, PrintJob } from "@/lib/kiosk/types";
+
+/** Language of the current kiosk customer, sent with each call so server messages match. */
+let lang: Locale = DEFAULT_LOCALE;
+export function setKioskApiLocale(l: Locale) {
+  lang = l;
+}
 
 export class KioskApiError extends Error {
   constructor(
@@ -17,7 +24,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`/kiosk/api${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      headers: { "Content-Type": "application/json", [LOCALE_HEADER]: lang, ...(init?.headers ?? {}) },
       cache: "no-store",
     });
   } catch {

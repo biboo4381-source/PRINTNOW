@@ -1,12 +1,16 @@
+"use client";
+
 import clsx from "clsx";
+import { useI18n } from "@/lib/i18n/client";
 import { Check } from "lucide-react";
 
-const STEPS = ["Upload", "Adjust", "Settings", "Pay", "Collect"] as const;
+const STEPS = ["upload", "adjust", "settings", "pay", "collect"] as const;
 
 /** Progress indicator. `current` is 0-based; use STEPS.length when everything is done. */
 export function Stepper({ current }: { current: number }) {
+  const { t } = useI18n();
   return (
-    <nav aria-label="Order progress" className="mb-6">
+    <nav aria-label={t("stepper.label")} className="mb-6">
       <ol className="flex items-center gap-1 sm:gap-2">
         {STEPS.map((label, i) => {
           const done = i < current;
@@ -24,8 +28,8 @@ export function Stepper({ current }: { current: number }) {
                 {done ? <Check className="h-4 w-4" aria-hidden="true" /> : i + 1}
               </span>
               <span className={clsx("text-sm font-semibold", active ? "text-navy" : "hidden text-ink-muted md:inline")}>
-                {label}
-                {done && <span className="sr-only"> (done)</span>}
+                {t(`stepper.${label}`)}
+                {done && <span className="sr-only"> ({t("common.done")})</span>}
               </span>
               {i < STEPS.length - 1 && <span className={clsx("h-0.5 min-w-2 flex-1 rounded", done ? "bg-green" : "bg-line")} aria-hidden="true" />}
             </li>

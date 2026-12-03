@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAppError } from "./errors";
+import { localeFromRequest } from "./i18n/config";
+import { localizeErrorResponse } from "./i18n/server-errors";
 
 export function jsonError(code: string, message: string, status: number, details?: Record<string, unknown>) {
   return NextResponse.json({ error: { code, message, ...(details ?? {}) } }, { status, headers: { "Cache-Control": "no-store" } });
@@ -8,13 +10,20 @@ export function jsonError(code: string, message: string, status: number, details
 /** Wraps a route handler: AppErrors become clean JSON; anything else becomes a generic 500. */
 export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
+    let res: Response;
     try {
-      return await fn(...args);
+      res = await fn(...args);
     } catch (err) {
-      if (isAppError(err)) return jsonError(err.code, err.message, err.status, err.details);
-      console.error("[printnow] unhandled error", err);
-      return jsonError("INTERNAL_ERROR", "Something went wrong on our side. Please try again.", 500);
+      if (isAppError(err)) res = jsonError(err.code, err.message, err.status, err.details);
+      else {
+        console.error("[printnow] unhandled error", err);
+        res = jsonError("INTERNAL_ERROR", "Something went wrong on our side. Please try again.", 500);
+      }
     }
+    // Error messages follow the visitor's language (cookie / kiosk header / browser language).
+    const request = args[0];
+    if (!res.ok && request instanceof Request) res = await localizeErrorResponse(res, localeFromRequest(request));
+    return res;
   };
 }
 

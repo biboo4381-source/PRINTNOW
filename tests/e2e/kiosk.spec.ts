@@ -253,6 +253,36 @@ test.describe("kiosk", () => {
     expect(await kioskStatus(request, code)).toBe("PAID");
   });
 
+  test("language: a customer switches to Indonesian; the next customer starts in English", async ({ page, baseURL }) => {
+    const { code } = await paidOrderViaApi(baseURL!, { name: "foto.png", type: "image/png", bytes: quadrantPng(200, 150) });
+    await pair(page);
+    await page.goto("/kiosk?idle=4");
+    const sw = page.getByTestId("language-switch");
+    await sw.getByRole("button", { name: "ID" }).click();
+    await expect(page.getByText("Selamat datang di PRINTNOW")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "id");
+    await expectNoScroll(page);
+
+    // Code entry and confirmation in Indonesian. (No wrong codes here: they count towards the
+    // kiosk's lockout, which all kiosk test projects share.)
+    await page.getByRole("button", { name: /KODE PENGAMBILAN/ }).click();
+    await expect(page.getByText("Masukkan kode pengambilan Anda")).toBeVisible();
+    await page.keyboard.type(code.slice(2));
+    await expect(page.getByRole("button", { name: "Konfirmasi kode" })).toBeEnabled();
+    await page.getByRole("button", { name: "Hapus", exact: true }).click();
+    await page.keyboard.type(code.slice(-1));
+    await page.getByRole("button", { name: "Konfirmasi kode" }).click();
+    await expect(page.getByText("Apakah ini pesanan Anda?")).toBeVisible();
+    await expect(page.getByTestId("confirm-details")).toContainText("1 (foto di A4)");
+    await expectNoScroll(page);
+
+    // Customer walks away: back home, in English for the next person.
+    await expect(page.getByText(/Kembali ke beranda dalam \d dtk/)).toBeVisible({ timeout: 6_000 });
+    await expect(page.getByTestId("kiosk")).toHaveAttribute("data-screen", "home", { timeout: 6_000 });
+    await expect(page.getByText("Welcome to PRINTNOW")).toBeVisible();
+    await expect(sw.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("inactivity returns to the home screen", async ({ page }) => {
     await pair(page);
     await page.goto("/kiosk?idle=4");

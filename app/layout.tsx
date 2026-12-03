@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { I18nProvider } from "@/lib/i18n/client";
+import { getI18n, getLocale } from "@/lib/i18n/server";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: {
-    default: "PRINTNOW — Upload now, collect at a kiosk",
-    template: "%s · PRINTNOW",
-  },
-  description:
-    "Upload your PDF, JPG or PNG, choose your print settings, pay, and collect your prints at a PRINTNOW self-service kiosk.",
-  applicationName: "PRINTNOW",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: { default: t("meta.title"), template: "%s · PRINTNOW" },
+    description: t("meta.description"),
+    applicationName: "PRINTNOW",
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#0877F9",
@@ -19,17 +20,19 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const { t } = await getI18n();
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:shadow"
         >
-          Skip to content
+          {t("common.skipToContent")}
         </a>
-        {children}
+        <I18nProvider locale={locale}>{children}</I18nProvider>
       </body>
     </html>
   );

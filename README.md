@@ -13,6 +13,14 @@ Customer-facing website for PRINTNOW self-service printing kiosks. Customers upl
 
 `/` → `/print` (1 Upload) → `/print/adjust` (2 Adjust & Preview) → `/print/settings` (3 Settings + summary) → `/pay/[id]` (4 Demo QRIS) → `/order/[id]` (5 Collection code)
 
+## Languages
+
+The website and the kiosk are available in **English** and **Bahasa Indonesia** (EN | ID switch in the header). English is the default; an Indonesian browser opens in Indonesian.
+
+- Website: the choice is saved in a cookie (`pn_lang`), so URLs (and the kiosk's permanent QR code to `/print`) don't change.
+- Kiosk: the language is chosen per customer, kept in memory only, and resets to English when the customer finishes or the kiosk goes idle.
+- Text lives in `lib/i18n/messages/en.ts` (source) and `id.ts`; TypeScript and `tests/unit/i18n.test.ts` make sure both have the same keys and placeholders. API error messages are translated in `lib/i18n/server-errors.ts` (error codes stay the same).
+
 ## Kiosk
 
 The kiosk interface (works on any screen: laptop, touchscreen monitor or tablet; simulated printing) lives at **`/kiosk`** in the same app and shares the backend and database. Setup and operation: [docs/KIOSK_GUIDE.md](docs/KIOSK_GUIDE.md).
