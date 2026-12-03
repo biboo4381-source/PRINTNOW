@@ -47,7 +47,7 @@ export function KioskApp(props: KioskProps) {
 
 function KioskScreens({ kioskId, uploadUrl, qrSvg, idleSeconds, onSessionEnd }: KioskProps & { onSessionEnd: () => void }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [offline, setOffline] = useState(false);
   const [staffOpen, setStaffOpen] = useState(false);
@@ -60,7 +60,10 @@ function KioskScreens({ kioskId, uploadUrl, qrSvg, idleSeconds, onSessionEnd }: 
   }, [onSessionEnd]);
 
   useWakeLock();
-  const idleLeft = useIdleTimer(IDLE_SCREENS.has(screen.name) && !staffOpen, idleSeconds, endSession);
+  // The home screen has nothing to clear, except a language the last customer chose.
+  const idleOnHome = screen.name === "home" && locale !== DEFAULT_LOCALE;
+  const idleCountdown = useIdleTimer((IDLE_SCREENS.has(screen.name) || idleOnHome) && !staffOpen, idleSeconds, endSession);
+  const idleLeft = screen.name === "home" ? null : idleCountdown;
 
   // Recovery: did this kiosk stop in the middle of a print?
   useEffect(() => {

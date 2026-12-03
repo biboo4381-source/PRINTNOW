@@ -402,3 +402,18 @@ test("an Indonesian phone opens the site in Indonesian", async ({ browser }) => 
   await expect(page.getByText("Jenis file apa saja yang bisa dicetak?")).toBeVisible();
   await ctx.close();
 });
+
+test("a file chosen before the page has finished loading is not lost (slow phone)", async ({ page }) => {
+  // Hold back the page's JavaScript, choose the file, then let the page finish loading.
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/print", { waitUntil: "commit" });
+  await page.getByTestId("file-input").setInputFiles({ name: "early.png", mimeType: "image/png", buffer: quadrantPng(400, 300) });
+  release();
+  await expect(page.getByTestId("file-row")).toHaveAttribute("data-status", "ready", { timeout: 20_000 });
+  await expect(page.getByTestId("file-row")).toContainText("early.png");
+});

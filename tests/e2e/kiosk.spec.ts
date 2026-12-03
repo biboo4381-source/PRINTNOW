@@ -283,6 +283,19 @@ test.describe("kiosk", () => {
     await expect(sw.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("language chosen on the home screen also resets to English when nobody uses the kiosk", async ({ page }) => {
+    await pair(page);
+    await page.goto("/kiosk?idle=3");
+    const sw = page.getByTestId("language-switch");
+    await sw.getByRole("button", { name: "ID" }).click();
+    await expect(page.getByText("Selamat datang di PRINTNOW")).toBeVisible();
+    // Customer walks away without touching anything else.
+    await expect(page.getByText("Welcome to PRINTNOW")).toBeVisible({ timeout: 8_000 });
+    await expect(sw.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByTestId("kiosk")).toHaveAttribute("data-screen", "home");
+  });
+
   test("inactivity returns to the home screen", async ({ page }) => {
     await pair(page);
     await page.goto("/kiosk?idle=4");
